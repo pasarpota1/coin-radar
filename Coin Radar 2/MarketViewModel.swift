@@ -3,46 +3,51 @@ import Foundation
 class MarketViewModel: ObservableObject {
     @Published var cryptoData: [CryptoModel] = []
     @Published var sortedCryptoData: [CryptoModel] = []
-    @Published var selectedTimeframe: String = "24h" // Default timeframe
-    @Published var isAscending: Bool = false // Default to descending
-    @Published var topLimit: Int = 10 // Default top limit
+    @Published var selectedTimeframe: String = "24h"
+    @Published var isAscending: Bool = false
+    @Published var topLimit: Int = 50 // Default to top 50 coins
 
-    /// Fetches both CoinMarketCap and CoinGecko data
+    /// Fetches data from both APIs and merges it
     func fetchCryptoData(timeframe: String = "24h") {
+        // Fetch data from CoinMarketCap
         APIManager.shared.fetchCryptoData(for: timeframe) { [weak self] result in
             DispatchQueue.main.async {
                 switch result {
-                case .success(let data):
-                    self?.cryptoData = data
-                    self?.fetchCoinGeckoData() // Fetch logos and charts from CoinGecko
+                case .success(let cmcData):
+                    // Fetch CoinGecko data
+                    APIManager.shared.fetchCoinGeckoLogos { geckoResult in
+                        DispatchQueue.main.async {
+                            switch geckoResult {
+                            case .success(let geckoData):
+                                // Merge the two datasets
+                                self?.mergeData(cmcData: cmcData, geckoData: geckoData)
+                            case .failure(let error):
+                                print("Error fetching CoinGecko data: \(error)")
+                            }
+                        }
+                    }
                 case .failure(let error):
-                    print("Error fetching data: \(error)")
+                    print("Error fetching CoinMarketCap data: \(error)")
                 }
             }
         }
     }
 
-    /// Fetches CoinGecko logos and chart data
-    func fetchCoinGeckoData() {
-        APIManager.shared.fetchCoinGeckoLogos { [weak self] result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let logos):
-                    // Safely iterate over the indices of cryptoData
-                    guard let cryptoData = self?.cryptoData else { return }
-                    for index in cryptoData.indices {
-                        let symbol = cryptoData[index].symbol.uppercased()
-                        if let logo = logos[symbol] {
-                            self?.cryptoData[index].logo = logo.image
-                            self?.cryptoData[index].chartData = logo.sparkline_in_7d?.price
-                        }
-                    }
-                    self?.refreshData()
-                case .failure(let error):
-                    print("Error fetching CoinGecko data: \(error)")
-                }
+    /// Merges CoinMarketCap and CoinGecko data
+    private func mergeData(cmcData: [CryptoModel], geckoData: [String: CoinGeckoLogo]) {
+        var mergedData: [CryptoModel] = []
+
+        for coin in cmcData {
+            if let geckoLogo = geckoData[coin.symbol.uppercased()] {
+                var updatedCoin = coin
+                updatedCoin.logo = geckoLogo.image
+                updatedCoin.chartData = geckoLogo.sparkline_in_7d?.price
+                mergedData.append(updatedCoin)
             }
         }
+
+        self.cryptoData = mergedData
+        refreshData()
     }
 
 
@@ -59,12 +64,7 @@ class MarketViewModel: ObservableObject {
 
     /// Filters the top cryptocurrencies based on the selected limit
     func filterTopCryptos(limit: Int) {
-        // Ensure the range doesn't exceed the array bounds
-        if limit <= sortedCryptoData.count {
-            sortedCryptoData = Array(sortedCryptoData.prefix(limit))
-        } else {
-            sortedCryptoData = Array(sortedCryptoData)
-        }
+        sortedCryptoData = Array(sortedCryptoData.prefix(limit))
     }
 
     /// Refreshes the data by sorting and filtering

@@ -3,10 +3,9 @@ import Foundation
 class APIManager {
     static let shared = APIManager()
     private let baseURL = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
-    private let infoURL = "https://pro-api.coinmarketcap.com/v2/cryptocurrency/info"
     private let apiKey = "REMOVED_CMC_KEY"
 
-    /// Fetches cryptocurrency data based on the timeframe (24h, 7d, etc.).
+    /// Fetches cryptocurrency data from CoinMarketCap
     func fetchCryptoData(for timeframe: String = "24h", completion: @escaping (Result<[CryptoModel], Error>) -> Void) {
         guard let url = URL(string: "\(baseURL)?CMC_PRO_API_KEY=\(apiKey)&limit=500") else {
             completion(.failure(NSError(domain: "Invalid URL", code: -1, userInfo: nil)))
@@ -33,54 +32,47 @@ class APIManager {
         }.resume()
     }
 
-    /// Fetches cryptocurrency logos and charts from CoinGecko.
+    /// Fetches CoinGecko logos and sparkline data
     func fetchCoinGeckoLogos(completion: @escaping (Result<[String: CoinGeckoLogo], Error>) -> Void) {
-        guard let url = URL(string: "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true") else {
-            completion(.failure(NSError(domain: "Invalid URL", code: -1, userInfo: nil)))
-            return
-        }
+        let urls = [
+            "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=true",
+            "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=2&sparkline=true"
+        ]
 
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            if let error = error {
-                completion(.failure(error))
-                return
-            }
+        var allLogos: [CoinGeckoLogo] = []
+        let group = DispatchGroup()
 
-            guard let data = data else {
-                completion(.failure(NSError(domain: "No data", code: -1, userInfo: nil)))
-                return
-            }
+        for urlString in urls {
+            guard let url = URL(string: urlString) else { continue }
 
-            do {
-                let decodedResponse = try JSONDecoder().decode([CoinGeckoLogo].self, from: data)
-                
-                // Handle duplicate keys by using a dictionary initializer that ignores duplicates
-                var logoDict = [String: CoinGeckoLogo]()
-                for item in decodedResponse {
-                    let key = item.symbol.uppercased()
-                    if logoDict[key] == nil {
-                        logoDict[key] = item
+            group.enter()
+            URLSession.shared.dataTask(with: url) { data, response, error in
+                defer { group.leave() }
+
+                if let data = data {
+                    do {
+                        let logos = try JSONDecoder().decode([CoinGeckoLogo].self, from: data)
+                        allLogos.append(contentsOf: logos)
+                    } catch {
+                        print("Error decoding CoinGecko data: \(error)")
                     }
                 }
-                
-                completion(.success(logoDict))
-            } catch {
-                completion(.failure(error))
+            }.resume()
+        }
+
+        group.notify(queue: .main) {
+            var logoDict: [String: CoinGeckoLogo] = [:]
+
+            for logo in allLogos {
+                let key = logo.symbol.uppercased()
+                if logoDict[key] == nil {
+                    logoDict[key] = logo
+                } else {
+                    print("Duplicate found for key: \(key), skipping...")
+                }
             }
-        }.resume()
-    }
 
-}
-
-/// Models for CoinGecko response
-struct CoinGeckoLogo: Decodable {
-    let id: String
-    let symbol: String
-    let name: String
-    let image: String
-    let sparkline_in_7d: Sparkline?
-
-    struct Sparkline: Decodable {
-        let price: [Double]?
+            completion(.success(logoDict))
+        }
     }
 }
