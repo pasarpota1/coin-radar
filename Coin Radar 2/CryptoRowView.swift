@@ -1,11 +1,3 @@
-//
-//  CryptoRowView.swift
-//  Coin Radar 2
-//
-//  Created by VINOD ASARPOTA on 1/23/25.
-//
-
-
 import SwiftUI
 
 struct CryptoRowView: View {
@@ -17,7 +9,7 @@ struct CryptoRowView: View {
             // Rank
             Text("#\(crypto.cmc_rank)")
                 .font(.system(size: 14))
-                .frame(width: 30, alignment: .leading)
+                .frame(width: 40, alignment: .leading) // Ensure enough width for 3-digit numbers
 
             // Logo
             if let logoURL = crypto.logo {
@@ -36,7 +28,7 @@ struct CryptoRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(crypto.symbol)
                     .font(.headline)
-                Text(formatMarketCap(crypto.quote.USD.market_cap))
+                Text("$\(formatMarketCap(crypto.quote.USD.market_cap))") // Added `$`
                     .font(.system(size: 12))
                     .foregroundColor(.gray)
                     .lineLimit(1)
