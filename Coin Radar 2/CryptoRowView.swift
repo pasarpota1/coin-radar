@@ -9,7 +9,8 @@ struct CryptoRowView: View {
             // Rank
             Text("#\(crypto.cmc_rank)")
                 .font(.system(size: 14))
-                .frame(width: 40, alignment: .leading) // Ensure enough width for 3-digit numbers
+                .frame(width: 40, alignment: .leading) // Enough width for ranks
+                .foregroundColor(.primary) // Adapts to Light/Dark mode
 
             // Logo
             if let logoURL = crypto.logo {
@@ -28,9 +29,11 @@ struct CryptoRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(crypto.symbol)
                     .font(.headline)
-                Text("$\(formatMarketCap(crypto.quote.USD.market_cap))") // Added `$`
+                    .foregroundColor(.primary) // Adapts to Light/Dark mode
+
+                Text("$\(formatMarketCap(crypto.quote.USD.market_cap))")
                     .font(.system(size: 12))
-                    .foregroundColor(.gray)
+                    .foregroundColor(.secondary) // Adapts to Light/Dark mode
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -41,8 +44,10 @@ struct CryptoRowView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(formatPrice(crypto.quote.USD.price))
                     .font(.headline)
+                    .foregroundColor(.primary) // Adapts to Light/Dark mode
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+
                 Text("\(formatPercentage(crypto.quote.USD.percentChange(for: selectedTimeframe)))%")
                     .font(.subheadline)
                     .foregroundColor(crypto.quote.USD.percentChange(for: selectedTimeframe) ?? 0 >= 0 ? .green : .red)
@@ -58,6 +63,9 @@ struct CryptoRowView: View {
             }
         }
         .padding(.vertical, 8)
+        .background(Color(.systemBackground)) // Adapts to Light/Dark mode
+        .cornerRadius(10)
+        .shadow(color: .gray.opacity(0.2), radius: 5, x: 0, y: 2) // Subtle shadow
     }
 
     private func formatMarketCap(_ value: Double?) -> String {

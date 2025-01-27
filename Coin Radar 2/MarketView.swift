@@ -5,12 +5,30 @@ struct MarketView: View {
     @State private var selectedTimeframe: String = "24h"
     @State private var selectedMarketCapOrder: Bool = false
     @State private var selectedTop: Int = 50
+    @AppStorage("isDarkMode") private var isDarkMode: Bool = false
 
     var body: some View {
         NavigationView {
             VStack {
                 headerView
                 
+                // Light/Dark Mode Toggle
+                HStack {
+                    Text("Theme:")
+                        .font(.headline)
+                        .foregroundColor(.gray)
+
+                    Spacer()
+
+                    Toggle(isOn: $isDarkMode) {
+                        Text(isDarkMode ? "Dark Mode" : "Light Mode")
+                            .font(.headline)
+                            .foregroundColor(.blue)
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: .blue))
+                }
+                .padding(.horizontal)
+
                 List(viewModel.sortedCryptoData.prefix(selectedTop).map { $0 }, id: \.id) { crypto in
                     CryptoRowView(crypto: crypto, selectedTimeframe: selectedTimeframe)
                 }

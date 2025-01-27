@@ -7,6 +7,7 @@ struct NewsModel: Identifiable, Decodable, Hashable {
     let image_url: String?
     let source_name: String
     let link: String?
+    let source: String
 
     var id: String { article_id } // Ensures `id` matches `article_id`
 

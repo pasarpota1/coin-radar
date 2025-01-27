@@ -9,21 +9,26 @@ struct LineChartView: View {
             Path { path in
                 guard data.count > 1 else { return }
 
-                let maxY = data.max() ?? 1
-                let minY = data.min() ?? 0
+                let width = geometry.size.width
+                let height = geometry.size.height
 
-                let xStep = geometry.size.width / CGFloat(data.count - 1)
-                let yScale = geometry.size.height / CGFloat(maxY - minY)
+                let xStep = width / CGFloat(data.count - 1)
+                let yRange = (data.max() ?? 1) - (data.min() ?? 0)
+                let yOffset = data.min() ?? 0
 
-                path.move(to: CGPoint(x: 0, y: CGFloat(maxY - data[0]) * yScale))
-
-                for index in data.indices {
+                for (index, value) in data.enumerated() {
                     let x = CGFloat(index) * xStep
-                    let y = CGFloat(maxY - data[index]) * yScale
-                    path.addLine(to: CGPoint(x: x, y: y))
+                    let y = height - (CGFloat(value - yOffset) / CGFloat(yRange) * height)
+
+                    if index == 0 {
+                        path.move(to: CGPoint(x: x, y: y))
+                    } else {
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
                 }
             }
             .stroke(lineColor, lineWidth: 2)
+            .background(Color(.systemBackground)) // Background adapts dynamically
         }
     }
 }
