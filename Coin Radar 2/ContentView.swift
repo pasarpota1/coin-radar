@@ -14,11 +14,12 @@ struct ContentView: View {
                     Image(systemName: "newspaper")
                     Text("News")
                 }
+
             CoinRadarView()
-                        .tabItem {
-                            Image(systemName: "chart.bar.fill")
-                            Text("Coin Radar")
-                        } 
+                .tabItem {
+                    Image(systemName: "chart.bar.fill")
+                    Text("Coin Radar")
+                }
         }
     }
 }
