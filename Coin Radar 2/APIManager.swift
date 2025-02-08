@@ -4,10 +4,14 @@ class APIManager {
     static let shared = APIManager()
     private let baseURL = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
     private let apiKey = "REMOVED_CMC_KEY"
+    
 
+     
     /// Fetches cryptocurrency data from CoinMarketCap
+
+    
     func fetchCryptoData(for timeframe: String = "24h", completion: @escaping (Result<[CryptoModel], Error>) -> Void) {
-        guard let url = URL(string: "\(baseURL)?CMC_PRO_API_KEY=\(apiKey)&limit=500") else {
+        guard let url = URL(string: "\(baseURL)?CMC_PRO_API_KEY=\(apiKey)&limit=5000") else {
             completion(.failure(NSError(domain: "Invalid URL", code: -1, userInfo: nil)))
             return
         }

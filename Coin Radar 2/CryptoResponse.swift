@@ -8,5 +8,7 @@ struct CryptoResponse: Decodable { // Changed to Decodable
         let timestamp: String
         let error_code: Int
         let error_message: String?
+        
+        
     }
 }

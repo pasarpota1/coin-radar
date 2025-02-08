@@ -39,7 +39,7 @@ struct NewsDetailView: View {
                     .bold()
                     .foregroundColor(.gray)
 
-                if let link = news.link, let url = URL(string: link) {
+                if let url = URL(string: news.link) {
                     Button(action: {
                         UIApplication.shared.open(url)
                     }) {

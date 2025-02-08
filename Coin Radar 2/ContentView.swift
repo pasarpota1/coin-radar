@@ -1,35 +1,30 @@
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("isDarkMode") private var isDarkMode: Bool = false
-
     var body: some View {
-        NavigationView {
-            VStack {
-                Text("Welcome to Coin Radar!")
-                    .font(.largeTitle)
-                    .padding()
-
-                // Theme Toggle
-                HStack {
-                    Text("Theme:")
-                        .font(.headline)
-                        .foregroundColor(.gray)
-
-                    Spacer()
-
-                    Toggle(isOn: $isDarkMode) {
-                        Text(isDarkMode ? "Dark Mode" : "Light Mode")
-                            .font(.headline)
-                            .foregroundColor(.blue)
-                    }
-                    .toggleStyle(SwitchToggleStyle(tint: .blue))
+        TabView {
+            MarketView()
+                .tabItem {
+                    Image(systemName: "chart.bar")
+                    Text("Markets")
                 }
-                .padding(.horizontal)
 
-                Spacer()
-            }
-            .navigationTitle("Home")
+            NewsView()
+                .tabItem {
+                    Image(systemName: "newspaper")
+                    Text("News")
+                }
+            CoinRadarView()
+                        .tabItem {
+                            Image(systemName: "chart.bar.fill")
+                            Text("Coin Radar")
+                        } 
         }
+    }
+}
+
+struct ContentView_Previews: PreviewProvider {
+    static var previews: some View {
+        ContentView()
     }
 }
