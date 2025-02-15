@@ -8,6 +8,9 @@ struct CryptoModel: Identifiable, Decodable {
     var logo: String? // Coin logo URL
     var chartData: [Double]? // Chart data for sparkline
     let quote: Quote
+    let circulating_supply: Double?  // ✅ Add this property
+    let total_supply: Double?
+    let max_supply: Double?
 
     struct Quote: Decodable {
         struct USD: Decodable {
@@ -16,6 +19,7 @@ struct CryptoModel: Identifiable, Decodable {
             let percent_change_1h: Double?
             let percent_change_24h: Double?
             let percent_change_7d: Double?
+            let volume_24h: Double?
 
             func percentChange(for timeframe: String) -> Double? {
                 switch timeframe {
