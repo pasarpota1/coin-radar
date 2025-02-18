@@ -96,11 +96,8 @@ struct MarketView: View {
 
                 // List of Cryptos (Clickable)
                 List(viewModel.sortedCryptoData.prefix(selectedTop), id: \.id) { crypto in
-                    NavigationLink(destination: CoinDetailView(crypto: crypto)) {
-                        CryptoRowView(crypto: crypto, selectedTimeframe: selectedTimeframe)
-                    }
-                }
-                .listStyle(PlainListStyle())
+                    CryptoRowView(crypto: crypto, selectedTimeframe: selectedTimeframe)
+                }                .listStyle(PlainListStyle())
             }
             .navigationTitle("Markets")
             .onAppear {
