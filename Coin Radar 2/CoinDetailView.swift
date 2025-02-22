@@ -1,25 +1,32 @@
-//
-//  CoinDetailView.swift
-//  Coin Radar 2
-//
-//  Created by Lakshya Motiani on 2/14/25.
-//
-
 import SwiftUI
 
 struct CoinDetailView: View {
     let crypto: CryptoModel
+    @State private var showFullMarketCap = false
+    @State private var showFullVolume = false
+    @State private var showFullCirculatingSupply = false
+    @State private var showFullTotalSupply = false
+    @State private var showFullMaxSupply = false
 
     var body: some View {
+        let percentChange = crypto.quote.USD.percent_change_24h ?? 0
+        let isBullish = percentChange >= 0
+
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 // Coin Header (Logo + Name + Symbol)
                 HStack {
-                    AsyncImage(url: URL(string: crypto.logo ?? "")) { image in
-                        image.resizable()
-                            .frame(width: 50, height: 50)
-                            .clipShape(Circle())
-                    } placeholder: {
+                    if let logoURL = crypto.logo, let imageURL = URL(string: logoURL) {
+                        AsyncImage(url: imageURL) { image in
+                            image.resizable()
+                                .frame(width: 50, height: 50)
+                                .clipShape(Circle())
+                        } placeholder: {
+                            Circle()
+                                .frame(width: 50, height: 50)
+                                .foregroundColor(.gray)
+                        }
+                    } else {
                         Circle()
                             .frame(width: 50, height: 50)
                             .foregroundColor(.gray)
@@ -37,14 +44,23 @@ struct CoinDetailView: View {
 
                     Spacer()
 
-                    // Current Price
-                    Text("$\(formatPrice(crypto.quote.USD.price))")
+                    // Corrected Price (No Double Dollar Sign)
+                    Text(formatPrice(crypto.quote.USD.price))
                         .font(.title2)
                         .fontWeight(.bold)
                         .foregroundColor(.primary)
                 }
 
+                // **Custom Neon Divider**
                 Divider()
+                    .frame(height: 3)
+                    .background(
+                        LinearGradient(
+                            gradient: Gradient(colors: isBullish ? [Color.green, Color.blue] : [Color.red, Color.orange]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
 
                 // Graph (Placeholder for now)
                 Text("Graph Placeholder")
@@ -53,7 +69,16 @@ struct CoinDetailView: View {
                     .background(Color.gray.opacity(0.2))
                     .cornerRadius(12)
 
+                // **Custom Neon Divider**
                 Divider()
+                    .frame(height: 3)
+                    .background(
+                        LinearGradient(
+                            gradient: Gradient(colors: isBullish ? [Color.green, Color.blue] : [Color.red, Color.orange]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
 
                 // Key Market Data
                 VStack(alignment: .leading, spacing: 10) {
@@ -73,18 +98,37 @@ struct CoinDetailView: View {
                         Spacer()
 
                         VStack(alignment: .trailing) {
-                            Text("$\(formatMarketCap(crypto.quote.USD.market_cap))")
-                            Text("$\(formatMarketCap(crypto.quote.USD.volume_24h ?? 0))")
-                            Text("\(formatNumber(crypto.circulating_supply)) \(crypto.symbol)")
-                            Text("\(formatNumber(crypto.total_supply)) \(crypto.symbol)")
-                            Text(crypto.max_supply != nil ? "\(formatNumber(crypto.max_supply!)) \(crypto.symbol)" : "N/A")
+                            Text(tappableText(value: crypto.quote.USD.market_cap, showFull: showFullMarketCap))
+                                .onTapGesture { showFullMarketCap.toggle() }
+
+                            Text(tappableText(value: crypto.quote.USD.volume_24h ?? 0, showFull: showFullVolume))
+                                .onTapGesture { showFullVolume.toggle() }
+
+                            Text(tappableText(value: crypto.circulating_supply, showFull: showFullCirculatingSupply) + " \(crypto.symbol)")
+                                .onTapGesture { showFullCirculatingSupply.toggle() }
+
+                            Text(tappableText(value: crypto.total_supply, showFull: showFullTotalSupply) + " \(crypto.symbol)")
+                                .onTapGesture { showFullTotalSupply.toggle() }
+
+                            Text(crypto.max_supply != nil ?
+                                tappableText(value: crypto.max_supply!, showFull: showFullMaxSupply) + " \(crypto.symbol)" : "N/A")
+                                .onTapGesture { showFullMaxSupply.toggle() }
                         }
                         .fontWeight(.bold)
                     }
                 }
                 .padding()
 
+                // **Custom Neon Divider**
                 Divider()
+                    .frame(height: 3)
+                    .background(
+                        LinearGradient(
+                            gradient: Gradient(colors: isBullish ? [Color.green, Color.blue] : [Color.red, Color.orange]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
 
                 // Percentage Changes
                 VStack(alignment: .leading, spacing: 10) {
@@ -103,6 +147,12 @@ struct CoinDetailView: View {
         }
         .navigationTitle(crypto.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Formats the number with billion (B) or trillion (T) shorthand and toggles full number
+    private func tappableText(value: Double?, showFull: Bool) -> String {
+        guard let value = value else { return "N/A" }
+        return showFull ? formatNumberWithCommas(value) : formatShorthand(value)
     }
 }
 
@@ -125,25 +175,30 @@ struct PercentageChangeView: View {
     }
 }
 
-// Helper Functions
-private func formatMarketCap(_ value: Double?) -> String {
-    guard let value = value else { return "N/A" }
+// MARK: - Helper Functions
+
+/// Formats large numbers to shorthand like 2.5B, 1.2T
+private func formatShorthand(_ value: Double) -> String {
     if value >= 1_000_000_000_000 {
-        return String(format: "%.1fT", value / 1_000_000_000_000)
+        return String(format: "%.2fT", value / 1_000_000_000_000)
     } else if value >= 1_000_000_000 {
-        return String(format: "%.1fB", value / 1_000_000_000)
+        return String(format: "%.2fB", value / 1_000_000_000)
     } else if value >= 1_000_000 {
-        return String(format: "%.1fM", value / 1_000_000)
+        return String(format: "%.2fM", value / 1_000_000)
     } else {
-        return String(format: "%.0f", value)
+        return formatNumberWithCommas(value)
     }
 }
 
-private func formatNumber(_ value: Double?) -> String {
-    guard let value = value else { return "N/A" }
-    return String(format: "%.0f", value)
+/// Formats numbers with commas
+private func formatNumberWithCommas(_ value: Double) -> String {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.maximumFractionDigits = 2
+    return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
 }
 
+/// Formats price with dollar sign and two decimal places
 private func formatPrice(_ value: Double?) -> String {
     guard let value = value else { return "N/A" }
     let formatter = NumberFormatter()
@@ -153,6 +208,7 @@ private func formatPrice(_ value: Double?) -> String {
     return formatter.string(from: NSNumber(value: value)) ?? "N/A"
 }
 
+/// Formats percentage values
 private func formatPercentage(_ value: Double?) -> String {
     guard let value = value else { return "N/A" }
     return String(format: "%.2f", value)
