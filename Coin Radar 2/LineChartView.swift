@@ -28,7 +28,8 @@ struct LineChartView: View {
                 }
             }
             .stroke(lineColor, lineWidth: 2)
-            .background(Color(.systemBackground)) // Background adapts dynamically
+            .shadow(color: lineColor.opacity(0.5), radius: 4, x: 0, y: 0) // Keep the glow effect
+            // Removed .background to blend with the parent view’s background
         }
     }
 }
