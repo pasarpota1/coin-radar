@@ -3,17 +3,45 @@ import SwiftUI
 struct NewsView: View {
     @StateObject private var viewModel = NewsViewModel()
     @Environment(\.colorScheme) var colorScheme // Detect Dark/Light mode
+    @State private var selectedCategory: String? // Added state for selected category
 
     var body: some View {
-        NavigationView {
+        VStack {
+            // Title
+            Text("News")
+                .font(.largeTitle)
+                .bold()
+                .padding()
+
+            // Scrollable filter buttons
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(["Top News", "Crypto Policy", "Market Updates"], id: \.self) { category in
+                        Button(action: {
+                            selectedCategory = category
+                        }) {
+                            Text(category)
+                                .padding()
+                                .background(Color.blue.opacity(0.2))
+                                .cornerRadius(10)
+                                .foregroundColor(.white)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(Color.blue, lineWidth: 2)
+                                )
+                        }
+                    }
+                }
+                .padding()
+            }
+
             ScrollView {
-                VStack(spacing: 16) {
-                    // Filter news for the newest article with an image
+                VStack(spacing: 10) {
                     let filteredNews = viewModel.newsData
                         .unique
                         .filter { $0.image_url != nil }
 
-                    // Display the newest article at the top
+                    // Display the newest article prominently
                     if let newestArticle = filteredNews.first {
                         NavigationLink(destination: NewsDetailView(news: newestArticle)) {
                             VStack(alignment: .leading, spacing: 8) {
@@ -30,21 +58,16 @@ struct NewsView: View {
                                     }
                                 }
 
-                                Text("Newest Article")
-                                    .font(.headline)
-                                    .foregroundColor(colorScheme == .dark ? .orange : .red) // ✅ Adapts to Dark Mode
-                                    .bold()
-
                                 Text(newestArticle.title)
                                     .font(.title3)
-                                    .foregroundColor(.primary) // ✅ Auto-adapts to Light/Dark mode
                                     .bold()
+                                    .foregroundColor(.primary)
                                     .lineLimit(3)
 
                                 Text("Source: \(newestArticle.source_name)")
                                     .font(.subheadline)
                                     .bold()
-                                    .foregroundColor(.secondary) // ✅ Adapts automatically
+                                    .foregroundColor(.secondary)
                             }
                             .padding()
                             .background(
@@ -62,16 +85,16 @@ struct NewsView: View {
                                                     startPoint: .topLeading,
                                                     endPoint: .bottomTrailing
                                                 ),
-                                                lineWidth: 4 // ✅ Gold border applied with proper visibility
+                                                lineWidth: 4
                                             )
                                     )
-                                    .shadow(color: Color.yellow.opacity(0.6), radius: 8, x: 0, y: 4) // ✅ Enhances glow effect
+                                    .shadow(color: Color.yellow.opacity(0.6), radius: 8, x: 0, y: 4)
                             )
                             .padding(.horizontal)
                         }
                     }
 
-                    // Display remaining articles
+                    // List remaining articles
                     ForEach(filteredNews.dropFirst().prefix(5), id: \.article_id) { news in
                         NavigationLink(destination: NewsDetailView(news: news)) {
                             HStack(spacing: 16) {
@@ -80,12 +103,12 @@ struct NewsView: View {
                                     Text(news.source_name)
                                         .font(.caption)
                                         .bold()
-                                        .foregroundColor(.secondary) // ✅ Adapts automatically
+                                        .foregroundColor(.secondary)
 
                                     Text(news.title)
                                         .font(.footnote)
                                         .bold()
-                                        .foregroundColor(.primary) // ✅ Auto-adapts to Dark/Light mode
+                                        .foregroundColor(.primary)
                                         .lineLimit(3)
                                 }
 
@@ -95,10 +118,10 @@ struct NewsView: View {
                                 if let imageUrl = news.image_url, let url = URL(string: imageUrl) {
                                     AsyncImage(url: url) { image in
                                         image.resizable()
-                                            .scaledToFill() // ✅ Ensures full coverage within frame
-                                            .frame(width: 90, height: 90) // ✅ Fixed size to keep uniformity
-                                            .clipped() // ✅ Crops excess parts of the image properly
-                                            .cornerRadius(10) // ✅ Keeps rounded edges
+                                            .scaledToFill()
+                                            .frame(width: 90, height: 90)
+                                            .clipped()
+                                            .cornerRadius(10)
                                     } placeholder: {
                                         ProgressView()
                                             .frame(width: 90, height: 90)
@@ -122,10 +145,10 @@ struct NewsView: View {
                                                     startPoint: .topLeading,
                                                     endPoint: .bottomTrailing
                                                 ),
-                                                lineWidth: 1.5 // ✅ Gold border applied properly
+                                                lineWidth: 1.5
                                             )
                                     )
-                                    .shadow(color: Color.yellow.opacity(0.6), radius: 8, x: 0, y: 4) // ✅ Glow effect added
+                                    .shadow(color: Color.yellow.opacity(0.6), radius: 8, x: 0, y: 4)
                             )
                             .padding(.horizontal)
                         }
@@ -133,255 +156,16 @@ struct NewsView: View {
                 }
                 .padding(.top)
             }
-            .navigationTitle("Crypto News")
             .onAppear {
                 viewModel.fetchNews()
             }
         }
+        .preferredColorScheme(colorScheme == .dark ? .dark : .light)
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-/*
-import SwiftUI
-
-struct NewsView: View {
-    @StateObject private var viewModel = NewsViewModel()
-    @Environment(\.colorScheme) var colorScheme // Detect Dark/Light mode
-
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(spacing: 16) {
-                    // Filter news for the newest article with an image
-                    let filteredNews = viewModel.newsData
-                        .unique
-                        .filter { $0.image_url != nil }
-
-                    // Display the newest article at the top
-                    if let newestArticle = filteredNews.first {
-                        NavigationLink(destination: NewsDetailView(news: newestArticle)) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                if let imageUrl = newestArticle.image_url, let url = URL(string: imageUrl) {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable()
-                                            .scaledToFill()
-                                            .frame(height: 200)
-                                            .clipped()
-                                            .cornerRadius(12)
-                                    } placeholder: {
-                                        ProgressView()
-                                            .frame(height: 200)
-                                    }
-                                }
-
-                                Text("Newest Article")
-                                    .font(.headline)
-                                    .foregroundColor(colorScheme == .dark ? .orange : .red) // ✅ Adapts to Dark Mode
-                                    .bold()
-
-                                Text(newestArticle.title)
-                                    .font(.title3)
-                                    .foregroundColor(.primary) // ✅ Auto-adapts to Light/Dark mode
-                                    .bold()
-                                    .lineLimit(3)
-
-                                Text("Source: \(newestArticle.source_name)")
-                                    .font(.subheadline)
-                                    .bold()
-                                    .foregroundColor(.secondary) // ✅ Adapts automatically
-                            }
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(UIColor.secondarySystemBackground))
-                            )
-                            .padding(.horizontal) // Ensure rounded corners are visible
-                        }
-                    }
-
-                    // Display remaining articles
-                    ForEach(filteredNews.dropFirst().prefix(5), id: \.article_id) { news in
-                        NavigationLink(destination: NewsDetailView(news: news)) {
-                            HStack(spacing: 16) {
-                                // Article details on the left
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(news.source_name)
-                                        .font(.caption)
-                                        .bold()
-                                        .foregroundColor(.secondary) // ✅ Adapts automatically
-
-                                    Text(news.title)
-                                        .font(.footnote)
-                                        .bold()
-                                        .foregroundColor(.primary) // ✅ Auto-adapts to Dark/Light mode
-                                        .lineLimit(3)
-                                }
-
-                                Spacer()
-
-                                // Article image on the right
-                                if let imageUrl = news.image_url, let url = URL(string: imageUrl) {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable()
-                                            .scaledToFill()
-                                            .frame(width: 90, height: 90)
-                                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    } placeholder: {
-                                        ProgressView()
-                                            .frame(width: 90, height: 90)
-                                    }
-                                }
-                            }
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(UIColor.secondarySystemBackground))
-                            )
-                            .padding(.horizontal) // Ensure rounded corners are visible
-                        }
-                    }
-                }
-                .padding(.top)
-            }
-            .navigationTitle("Crypto News")
-            .onAppear {
-                viewModel.fetchNews()
-            }
-        }
+struct NewsView_Previews: PreviewProvider {
+    static var previews: some View {
+        NewsView()
     }
 }
-
-*/
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*
-import SwiftUI
-
-struct NewsView: View {
-    @StateObject private var viewModel = NewsViewModel()
-
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(spacing: 16) {
-                    // Filter news for the newest article with an image
-                    let filteredNews = viewModel.newsData
-                        .unique
-                        .filter { $0.image_url != nil }
-
-                    // Display the newest article at the top
-                    if let newestArticle = filteredNews.first {
-                        NavigationLink(destination: NewsDetailView(news: newestArticle)) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                if let imageUrl = newestArticle.image_url, let url = URL(string: imageUrl) {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable()
-                                            .scaledToFill()
-                                            .frame(height: 200)
-                                            .clipped()
-                                            .cornerRadius(12)
-                                    } placeholder: {
-                                        ProgressView()
-                                            .frame(height: 200)
-                                    }
-                                }
-
-                                Text("Newest Article")
-                                    .font(.headline)
-                                    .foregroundColor(.red)
-                                    .bold()
-
-                                Text(newestArticle.title)
-                                    .font(.title3)
-                                    .foregroundColor(.black)
-                                    .bold()
-                                    .lineLimit(3)
-
-                                Text("Source: \(newestArticle.source_name)")
-                                    .font(.subheadline)
-                                    .bold()
-                                    .foregroundColor(.gray)
-                            }
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(UIColor.secondarySystemBackground))
-                            )
-                            .padding(.horizontal) // Ensure rounded corners are visible
-                        }
-                    }
-
-                    // Display remaining articles
-                    ForEach(filteredNews.dropFirst().prefix(5), id: \.article_id) { news in
-                        NavigationLink(destination: NewsDetailView(news: news)) {
-                            HStack(spacing: 16) {
-                                // Article details on the left
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(news.source_name)
-                                        .font(.caption)
-                                        .bold()
-                                        .foregroundColor(.gray)
-
-                                    Text(news.title)
-                                        .font(.footnote) // Adjusted font size to ensure full title fits
-                                        .bold()
-                                        .foregroundColor(.black)
-                                        .lineLimit(3) // Ensures title fits within space
-                                }
-
-                                Spacer()
-
-                                // Article image on the right
-                                if let imageUrl = news.image_url, let url = URL(string: imageUrl) {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable()
-                                            .scaledToFill()
-                                            .frame(width: 90, height: 90) // Increased image size
-                                            .clipShape(RoundedRectangle(cornerRadius: 10)) // Rounded corners
-                                    } placeholder: {
-                                        ProgressView()
-                                            .frame(width: 90, height: 90)
-                                    }
-                                }
-                            }
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(UIColor.secondarySystemBackground))
-                            )
-                            .padding(.horizontal) // Ensure rounded corners are visible
-                        }
-                    }
-                }
-                .padding(.top)
-            }
-            .navigationTitle("Crypto News")
-            .onAppear {
-                viewModel.fetchNews()
-            }
-        }
-    }
-}
-*/

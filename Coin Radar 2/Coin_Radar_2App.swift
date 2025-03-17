@@ -1,12 +1,41 @@
-//** import SwiftUI
+import SwiftUI
 
-  //  var body: some Scene {
-      //  WindowGroup {
-        //    ContentView()
-      //          .preferredColorScheme(isDarkMode ? .dark : .light) // Apply theme
-    //    }
-  //  }
-//}
+@main
+struct Coin_Radar_2App: App {
+    @AppStorage("isDarkMode") private var isDarkMode: Bool = false
+
+    var body: some Scene {
+        WindowGroup {
+            TabView {
+                MarketView()
+                    .tabItem {
+                        Label("Market", systemImage: "chart.bar")
+                    }
+
+                NewsView()
+                    .tabItem {
+                        Label("News", systemImage: "newspaper")
+                    }
+
+                CoinRadarView()
+                    .tabItem {
+                        Label("Coin Radar", systemImage: "magnifyingglass")
+                    }
+
+                PortfolioView() // 🔥 Add this line for the Portfolio Tab
+                    .tabItem {
+                        Label("Portfolio", systemImage: "briefcase.fill")
+                    }
+            }
+            .preferredColorScheme(isDarkMode ? .dark : .light)
+        }
+    }
+}
+
+
+
+
+/*
 import SwiftUI
 
 @main
@@ -35,3 +64,4 @@ struct Coin_Radar_2App: App {
         }
     }
 }
+*/

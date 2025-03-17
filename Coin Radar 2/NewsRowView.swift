@@ -3,6 +3,7 @@ import SwiftUI
 struct NewsRowView: View {
     let news: NewsModel
     @Environment(\.colorScheme) var colorScheme // Detect Dark/Light mode
+    @State private var isPressed = false // State for hover effect
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -23,7 +24,7 @@ struct NewsRowView: View {
             // News Content
             VStack(alignment: .leading) {
                 Text(news.title)
-                    .font(.headline)
+                    .font(.title) // Adjusted font size for consistency
                     .foregroundColor(.primary)
                     .lineLimit(2)
 
@@ -32,7 +33,7 @@ struct NewsRowView: View {
                     .foregroundColor(.secondary)
 
                 Text(news.pubDate)
-                    .font(.caption)
+                    .font(.footnote) // Adjusted font size for consistency
                     .foregroundColor(.gray)
             }
 
@@ -44,9 +45,9 @@ struct NewsRowView: View {
                 .stroke(
                     LinearGradient(
                         gradient: Gradient(colors: [
-                            Color.yellow.opacity(1), // Brighter yellow
-                            Color.orange.opacity(1), // Stronger orange
-                            Color.yellow.opacity(1)  // Brighter yellow
+                            Color.blue.opacity(1), // Brighter blue
+                            Color.cyan.opacity(1), // Stronger cyan
+                            Color.blue.opacity(1)  // Brighter blue
                         ]),
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -56,89 +57,13 @@ struct NewsRowView: View {
                 .background(Color(UIColor.systemBackground)) // ✅ Set background inside border
                 .cornerRadius(12)
         )
-        .shadow(color: Color.yellow.opacity(0.8), radius: 10, x: 0, y: 5) // ✅ Enhanced glow effect
+        .shadow(color: Color.blue.opacity(0.8), radius: 10, x: 0, y: 5) // ✅ Enhanced glow effect
         .padding(.horizontal, 12)
-    }
-}
-
-// ✅ Updated Preview
-struct NewsRowView_Previews: PreviewProvider {
-    static var previews: some View {
-        let sampleNews = NewsModel(
-            article_id: "12345",
-            title: "Breaking News: Crypto Market Surges",
-            link: "https://example.com",
-            description: "The cryptocurrency market saw a massive increase...",
-            pubDate: "2025-02-01",
-            image_url: "https://example.com/image.png",
-            source_name: "Crypto Daily",
-            source_icon: "https://example.com/icon.png"
-        )
-
-        NewsRowView(news: sampleNews)
-            .previewLayout(.sizeThatFits)
-            .padding()
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*
-import SwiftUI
-
-struct NewsRowView: View {
-    let news: NewsModel
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // News Thumbnail
-            if let imageURL = news.image_url, let url = URL(string: imageURL) {
-                AsyncImage(url: url) { image in
-                    image.resizable()
-                        .scaledToFit()
-                        .frame(width: 80, height: 80)
-                        .cornerRadius(8)
-                } placeholder: {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.gray.opacity(0.3))
-                        .frame(width: 80, height: 80)
-                }
-            }
-
-            // News Content
-            VStack(alignment: .leading) {
-                Text(news.title)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                    .lineLimit(2)
-
-                Text(news.source_name)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-
-                Text(news.pubDate)
-                    .font(.caption)
-                    .foregroundColor(.gray)
-            }
-
-            Spacer()
+        .scaleEffect(isPressed ? 0.97 : 1.0) // Smooth hover effect
+        .animation(.easeInOut(duration: 0.2), value: isPressed) // Animation for hover effect
+        .onTapGesture {
+            isPressed.toggle() // Toggle press state
         }
-        .padding(.vertical, 8)
     }
 }
 
@@ -161,4 +86,3 @@ struct NewsRowView_Previews: PreviewProvider {
             .padding()
     }
 }
-*/
