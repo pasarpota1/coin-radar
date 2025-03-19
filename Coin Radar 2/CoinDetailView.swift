@@ -50,8 +50,6 @@ struct CoinDetailView: View {
     @State private var showFullCirculatingSupply = false
     @State private var showFullTotalSupply = false
     @State private var showFullMaxSupply = false
-    @State private var historicalData: [Double] = []
-    @State private var isLoadingGraph = true
     @Environment(\.colorScheme) var colorScheme // Detect dark/light mode
 
     var body: some View {
@@ -120,29 +118,20 @@ struct CoinDetailView: View {
 
                 // **Graph Section**
                 VStack {
-                    if isLoadingGraph {
-                        Text("Loading Graph...")
+                    if let chartData = crypto.chartData, !chartData.isEmpty {
+                        LineChartView(data: chartData, lineColor: isBullish ? .green : .red)
+                            .frame(height: 200)
+                            .background(Color.gray.opacity(0.2))
+                            .cornerRadius(12)
+                            .shadow(color: (isBullish ? Color.green : Color.red).opacity(0.5), radius: 4, x: 0, y: 0)
+                    } else {
+                        Text("No Graph Data Available")
+                            .foregroundColor(.red)
                             .frame(height: 200)
                             .frame(maxWidth: .infinity)
                             .background(Color.gray.opacity(0.2))
                             .cornerRadius(12)
-                    } else {
-                        Chart {
-                            ForEach(historicalData.indices, id: \.self) { index in
-                                LineMark(
-                                    x: .value("Time", index),
-                                    y: .value("Price", historicalData[index])
-                                )
-                                .foregroundStyle(isBullish ? Color.green : Color.red)
-                            }
-                        }
-                        .frame(height: 200)
-                        .background(Color.gray.opacity(0.2))
-                        .cornerRadius(12)
                     }
-                }
-                .onAppear {
-                    fetchGraphData()
                 }
 
                 // **Custom Neon Divider**
@@ -186,7 +175,7 @@ struct CoinDetailView: View {
                                 .onTapGesture { showFullMarketCap.toggle() }
 
                             Text("$" + tappableText(value: crypto.quote.USD.fully_diluted_market_cap ?? 0, showFull: showFullFullyDilutedMarketCap))
-                                .font(showFullFullyDilutedMarketCap ? dynamicFontSize(for: formatNumberWithCommas(crypto.quote.USD.fully_diluted_market_cap ?? 0), reduceBy: 5) : .body) // Further reduce font size for Fully Diluted Market Cap
+                                .font(showFullFullyDilutedMarketCap ? dynamicFontSize(for: formatNumberWithCommas(crypto.quote.USD.fully_diluted_market_cap ?? 0), reduceBy: 5) : .body) // Font size reduced to 12pt when expanded
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                                 .onTapGesture { showFullFullyDilutedMarketCap.toggle() }
@@ -256,27 +245,6 @@ struct CoinDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    // **Fetch Graph Data**
-    private func fetchGraphData() {
-        let urlString = "https://api.coingecko.com/api/v3/coins/\(crypto.symbol.lowercased())/market_chart?vs_currency=usd&days=30&interval=daily"
-
-        guard let url = URL(string: urlString) else { return }
-
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            if let data = data {
-                do {
-                    let json = try JSONDecoder().decode(GraphResponse.self, from: data)
-                    DispatchQueue.main.async {
-                        self.historicalData = json.prices.map { $0[1] }
-                        self.isLoadingGraph = false
-                    }
-                } catch {
-                    print("Error fetching graph data: \(error)")
-                }
-            }
-        }.resume()
-    }
-
     // Helper function to dynamically adjust font size based on text length
     private func dynamicFontSize(for text: String, reduceBy: CGFloat = 0) -> Font {
         let baseFontSize: CGFloat = 17 // Default font size for .body
@@ -301,10 +269,6 @@ struct CoinDetailView: View {
 }
 
 // MARK: - Helper Views and Structs
-
-private struct GraphResponse: Decodable {
-    let prices: [[Double]]
-}
 
 private struct PercentageChangeView: View {
     let title: String
