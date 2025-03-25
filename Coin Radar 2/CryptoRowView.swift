@@ -19,7 +19,7 @@ struct CryptoRowView: View {
 
         NavigationLink(destination: CoinDetailView(crypto: crypto)) {
             HStack(spacing: 6) { // Reduced spacing to fit larger numbers
-                // Rank
+                // Rank  
                 Text("#\(crypto.cmc_rank)")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(textColor)
