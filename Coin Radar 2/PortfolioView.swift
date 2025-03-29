@@ -6,115 +6,214 @@
 //
 import SwiftUI
 import Charts
-import UIKit
 
 struct PortfolioView: View {
-    @State private var holdings: [CryptoHolding] = []
-    @State private var selectedCrypto: String = ""
+    @StateObject private var viewModel = PortfolioViewModel()
+    @State private var selectedCrypto: String = "BTC"
     @State private var amount: String = ""
-    @State private var isPressed: Bool = false
+    @State private var purchasePrice: String = ""
+    @State private var sortBy: SortOption = .value
+    @State private var isAscending: Bool = false
+    @Environment(\.colorScheme) var colorScheme
 
     let availableCryptos = ["BTC", "ETH", "USDT", "XRP", "BNB", "SOL", "USDC"]
 
-    var body: some View {
-        VStack {
-            Text("Portfolio")
-                .font(.largeTitle)
-                .bold()
-                .padding()
+    enum SortOption: String, CaseIterable {
+        case value = "Value"
+        case profitLoss = "Profit/Loss"
+        case amount = "Amount"
+    }
 
-            ProgressView("Loading Portfolio Distribution...")
-                .frame(height: 200)
-
-            HStack {
-                Picker("Select Crypto", selection: $selectedCrypto) {
-                    ForEach(availableCryptos, id: \.self) { crypto in
-                        Text(crypto).tag(crypto)
-                    }
-                }
-                .pickerStyle(MenuPickerStyle())
-
-                TextField("Amount", text: $amount)
-                    .keyboardType(.decimalPad)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
-
-                Button(action: addCrypto) {
-                    Text("Add")
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(8)
-                        .scaleEffect(isPressed ? 0.95 : 1.0)
-                }
-                .onLongPressGesture {
-                    withAnimation { isPressed.toggle() }
-                }
+    var sortedHoldings: [PortfolioAsset] {
+        viewModel.holdings.sorted { asset1, asset2 in
+            switch sortBy {
+            case .value:
+                return isAscending ? asset1.totalValue < asset2.totalValue : asset1.totalValue > asset2.totalValue
+            case .profitLoss:
+                return isAscending ? asset1.profitLoss < asset2.profitLoss : asset1.profitLoss > asset2.profitLoss
+            case .amount:
+                return isAscending ? asset1.amount < asset2.amount : asset1.amount > asset2.amount
             }
-            .padding()
+        }
+    }
 
-            List {
-                ForEach(holdings) { holding in
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                // Header
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Portfolio")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(colorScheme == .dark ? .white : .black)
+                    Text("Total: $\(viewModel.totalPortfolioValue, specifier: "%.2f")")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundColor(.gray)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Color(UIColor.systemBackground))
+
+                // Portfolio Metrics
+                VStack(spacing: 8) {
                     HStack {
-                        Text(holding.crypto)
-                            .bold()
+                        VStack(alignment: .leading) {
+                            Text("24h Change")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+                            Text("\(viewModel.twentyFourHourChange >= 0 ? "+" : "")$\(viewModel.twentyFourHourChange, specifier: "%.2f")")
+                                .font(.headline)
+                                .foregroundColor(viewModel.twentyFourHourChange >= 0 ? .green : .red)
+                        }
                         Spacer()
-                        Text("\(holding.amount, specifier: "%.2f")")
-                            .foregroundColor(.gray)
+                        VStack(alignment: .trailing) {
+                            Text("All-Time P/L")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+                            Text("\(viewModel.allTimeProfitLoss >= 0 ? "+" : "")$\(viewModel.allTimeProfitLoss, specifier: "%.2f")")
+                                .font(.headline)
+                                .foregroundColor(viewModel.allTimeProfitLoss >= 0 ? .green : .red)
+                        }
                     }
                     .padding()
-                    .background(
-                        VisualEffectBlur(blurStyle: .systemMaterialDark)
-                            .cornerRadius(12)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.yellow.opacity(0.8), lineWidth: 2)
-                            )
-                    )
+                    .background(Color.gray.opacity(0.1))
+                    .cornerRadius(12)
                 }
-                .onDelete(perform: removeCrypto)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+
+                // Pie Chart
+                if !viewModel.holdings.isEmpty {
+                    Chart {
+                        ForEach(viewModel.holdings) { asset in
+                            SectorMark(
+                                angle: .value("Value", asset.totalValue),
+                                innerRadius: .ratio(0.5),
+                                angularInset: 2
+                            )
+                            .foregroundStyle(by: .value("Crypto", asset.cryptoSymbol))
+                            .cornerRadius(8)
+                        }
+                    }
+                    .frame(height: 200)
+                    .padding()
+                    .background(Color.gray.opacity(0.1))
+                    .cornerRadius(12)
+                } else {
+                    Text("Your portfolio is empty. Add some crypto to get started!")
+                        .foregroundColor(.gray)
+                        .frame(height: 200)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(12)
+                }
+
+                // Sorting Options
+                HStack {
+                    Menu {
+                        ForEach(SortOption.allCases, id: \.self) { option in
+                            Button(action: {
+                                sortBy = option
+                            }) {
+                                Text("Sort by \(option.rawValue)")
+                            }
+                        }
+                    } label: {
+                        Text("Sort by \(sortBy.rawValue) ▼")
+                            .font(.caption)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.blue.opacity(0.2))
+                            .cornerRadius(8)
+                    }
+
+                    Button(action: {
+                        isAscending.toggle()
+                    }) {
+                        Text(isAscending ? "↑" : "↓")
+                            .font(.caption)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.blue.opacity(0.2))
+                            .cornerRadius(8)
+                    }
+
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+
+                // Holdings List
+                List {
+                    if viewModel.holdings.isEmpty {
+                        Text("No holdings yet. Add some crypto below!")
+                            .foregroundColor(.gray)
+                            .padding()
+                            .multilineTextAlignment(.center)
+                    } else {
+                        ForEach(sortedHoldings) { asset in
+                            PortfolioRowView(asset: asset)
+                        }
+                        .onDelete(perform: viewModel.removeCrypto)
+                    }
+                }
+                .listStyle(PlainListStyle())
+
+                // Add Holding Form
+                VStack(spacing: 8) {
+                    HStack {
+                        Picker("Select Crypto", selection: $selectedCrypto) {
+                            ForEach(availableCryptos, id: \.self) { crypto in
+                                Text(crypto).tag(crypto)
+                            }
+                        }
+                        .pickerStyle(MenuPickerStyle())
+
+                        TextField("Amount", text: $amount)
+                            .keyboardType(.decimalPad)
+                            .textFieldStyle(RoundedBorderTextFieldStyle())
+
+                        TextField("Purchase Price", text: $purchasePrice)
+                            .keyboardType(.decimalPad)
+                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                    }
+
+                    Button(action: addCrypto) {
+                        Text("Add Holding")
+                            .bold()
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.blue)
+                            .cornerRadius(8)
+                    }
+                }
+                .padding()
+                .background(Color.gray.opacity(0.1))
             }
-            .listStyle(PlainListStyle())
+            .navigationTitle("")
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    EmptyView()
+                }
+            }
         }
-        .padding()
-        .background(
-            Image("spiderweb")
-                .resizable()
-                .scaledToFill()
-                .opacity(0.3)
-        )
     }
 
     func addCrypto() {
-        guard let amountDouble = Double(amount), !selectedCrypto.isEmpty else { return }
-        let newHolding = CryptoHolding(id: UUID(), crypto: selectedCrypto, amount: amountDouble)
-        holdings.append(newHolding)
+        guard let amountDouble = Double(amount),
+              let priceDouble = Double(purchasePrice),
+              !selectedCrypto.isEmpty else { return }
+        viewModel.addCrypto(symbol: selectedCrypto, amount: amountDouble, price: priceDouble)
         amount = ""
+        purchasePrice = ""
     }
-
-    func removeCrypto(at offsets: IndexSet) {
-        holdings.remove(atOffsets: offsets)
-    }
-}
-
-struct CryptoHolding: Identifiable {
-    let id: UUID
-    let crypto: String
-    let amount: Double
 }
 
 struct PortfolioView_Previews: PreviewProvider {
     static var previews: some View {
         PortfolioView()
     }
-}
-
-struct VisualEffectBlur: UIViewRepresentable {
-    var blurStyle: UIBlurEffect.Style
-    
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: UIBlurEffect(style: blurStyle))
-        return view
-    }
-
-    func updateUIView(_ uiView: UIVisualEffectView, context: Context) { }
 }
