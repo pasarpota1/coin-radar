@@ -26,6 +26,10 @@ struct Coin_Radar_2App: App {
                     .tabItem {
                         Label("Portfolio", systemImage: "briefcase.fill")
                     }
+                WatchlistView() // Add the new Watchlist tab
+                    .tabItem {
+                        Label("Watchlist", systemImage: "star.fill")
+                    }
             }
             .preferredColorScheme(isDarkMode ? .dark : .light)
         }

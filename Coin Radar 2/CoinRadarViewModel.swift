@@ -81,6 +81,7 @@ struct Coin: Identifiable, Codable {
     let market_cap: Double
     let total_volume: Double
     let image: String
+    let price_change_percentage_24h: Double? 
     
     // Custom properties mapped from Dexscreener logic (for simplicity)
     var liquidity: Double { total_volume } // Approximating total volume as liquidity for demo

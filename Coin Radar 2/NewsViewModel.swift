@@ -1,3 +1,4 @@
+
 import Foundation
 
 class NewsViewModel: ObservableObject {
@@ -167,3 +168,4 @@ extension Array where Element: Hashable {
         return filter { seen.insert($0).inserted }
     }
 }
+
