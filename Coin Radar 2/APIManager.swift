@@ -3,7 +3,8 @@ import Foundation
 class APIManager {
     static let shared = APIManager()
     private let baseURL = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
-    private let apiKey = "REMOVED_CMC_KEY"
+    // Set CMC_API_KEY in the Xcode scheme (Edit Scheme > Run > Environment Variables).
+    private let apiKey = ProcessInfo.processInfo.environment["CMC_API_KEY"] ?? ""
     
 
      

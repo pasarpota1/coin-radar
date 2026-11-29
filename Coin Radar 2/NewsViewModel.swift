@@ -20,7 +20,9 @@ class NewsViewModel: ObservableObject {
         }
         
         // Add language parameter to fetch only English articles
-        let urlString = "https://newsdata.io/api/1/news?apikey=REMOVED_NEWSDATA_KEY&q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "cryptocurrency")&language=en"
+        // Set NEWSDATA_API_KEY in the Xcode scheme (Edit Scheme > Run > Environment Variables).
+        let newsKey = ProcessInfo.processInfo.environment["NEWSDATA_API_KEY"] ?? ""
+        let urlString = "https://newsdata.io/api/1/news?apikey=\(newsKey)&q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "cryptocurrency")&language=en"
         
         guard let url = URL(string: urlString) else {
             print("Invalid URL: \(urlString)")
