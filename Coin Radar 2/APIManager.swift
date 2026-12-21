@@ -12,12 +12,19 @@ class APIManager {
 
     
     func fetchCryptoData(for timeframe: String = "24h", completion: @escaping (Result<[CryptoModel], Error>) -> Void) {
-        guard let url = URL(string: "\(baseURL)?CMC_PRO_API_KEY=\(apiKey)&limit=5000") else {
+        guard !apiKey.isEmpty else {
+            completion(.failure(NSError(domain: "CoinRadar.Configuration", code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Set CMC_API_KEY in the local run scheme."])))
+            return
+        }
+        guard let url = URL(string: "\(baseURL)?limit=5000") else {
             completion(.failure(NSError(domain: "Invalid URL", code: -1, userInfo: nil)))
             return
         }
 
-        URLSession.shared.dataTask(with: url) { data, response, error in
+        var request = URLRequest(url: url)
+        request.setValue(apiKey, forHTTPHeaderField: "X-CMC_PRO_API_KEY")
+        URLSession.shared.dataTask(with: request) { data, response, error in
             if let error = error {
                 completion(.failure(error))
                 return

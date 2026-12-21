@@ -22,25 +22,26 @@ class NewsViewModel: ObservableObject {
         // Add language parameter to fetch only English articles
         // Set NEWSDATA_API_KEY in the Xcode scheme (Edit Scheme > Run > Environment Variables).
         let newsKey = ProcessInfo.processInfo.environment["NEWSDATA_API_KEY"] ?? ""
-        let urlString = "https://newsdata.io/api/1/news?apikey=\(newsKey)&q=\(query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "cryptocurrency")&language=en"
-        
-        guard let url = URL(string: urlString) else {
-            print("Invalid URL: \(urlString)")
-            DispatchQueue.main.async {
-                self.isLoading = false
-            }
+        guard !newsKey.isEmpty,
+              var parts = URLComponents(string: "https://newsdata.io/api/1/news") else {
+            isLoading = false
             return
         }
-
-        print("Fetching articles for category: \(category), URL: \(urlString)")
-
-        URLSession.shared.dataTask(with: url) { data, response, error in
+        parts.queryItems = [URLQueryItem(name: "apikey", value: newsKey),
+                            URLQueryItem(name: "q", value: query),
+                            URLQueryItem(name: "language", value: "en")]
+        guard let url = parts.url else {
+            isLoading = false
+            return
+        }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
                 self.isLoading = false  // Stop loading when done
             }
 
-            if let error = error {
-                print("Network Error: \(error.localizedDescription)")
+            if error != nil {
                 return
             }
 
@@ -64,10 +65,7 @@ class NewsViewModel: ObservableObject {
                     }
                 }
             } catch {
-                print("Error decoding news: \(error)")
-                if let dataString = String(data: data, encoding: .utf8) {
-                    print("Raw API response: \(dataString)")
-                }
+                print("Unable to decode news response.")
             }
         }.resume()
     }

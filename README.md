@@ -26,4 +26,12 @@ Built by **Pranav Asarpota** and **Lakshya Motiani** (January – June 2025).
    - `NEWSDATA_API_KEY` = your newsdata.io key
 4. Run on an iOS simulator or device.
 
-Keys are read with `ProcessInfo.processInfo.environment` and are never committed.
+Use an unshared local scheme. The app reads keys from the environment. Keep scheme files, console output and network traces private. For distribution, move authenticated requests to a backend. The news provider accepts its credential in the query string.
+
+## Checks
+
+The simulator workflow builds the app without signing and runs offline tests for watchlist persistence and news decoding. No provider accounts are required for these tests.
+
+## Limitations
+
+The Radar screen estimates some market measures. Next steps include labeling those estimates in the interface and testing API failures against redacted responses.
